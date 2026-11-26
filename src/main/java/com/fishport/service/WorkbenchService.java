@@ -20,15 +20,22 @@ public class WorkbenchService {
     private final DisputeRepository disputeRepo;
     private final AppointmentRepository appointmentRepo;
     private final VesselRepository vesselRepo;
+    private final WarehouseTaskRepository warehouseTaskRepo;
+    private final SealReviewRepository sealReviewRepo;
+    private final ColdBatchRepository coldBatchRepo;
 
     public WorkbenchService(VoyageRepository voyageRepo, UnloadRecordRepository recordRepo,
                             DisputeRepository disputeRepo, AppointmentRepository appointmentRepo,
-                            VesselRepository vesselRepo) {
+                            VesselRepository vesselRepo, WarehouseTaskRepository warehouseTaskRepo,
+                            SealReviewRepository sealReviewRepo, ColdBatchRepository coldBatchRepo) {
         this.voyageRepo = voyageRepo;
         this.recordRepo = recordRepo;
         this.disputeRepo = disputeRepo;
         this.appointmentRepo = appointmentRepo;
         this.vesselRepo = vesselRepo;
+        this.warehouseTaskRepo = warehouseTaskRepo;
+        this.sealReviewRepo = sealReviewRepo;
+        this.coldBatchRepo = coldBatchRepo;
     }
 
     public record TaskItem(String category, String reference, String responsibility, String nextAction) {
@@ -38,11 +45,36 @@ public class WorkbenchService {
     public List<TaskItem> tasksFor(String role) {
         return switch (role) {
             case "OWNER" -> ownerTasks();
-            case "DISPATCHER" -> dispatcherTasks();
+            case "DISPATCHER" -> concat(dispatcherTasks(), coldTasks());
             case "ENFORCEMENT" -> enforcementTasks();
-            case "UNLOADER" -> unloaderTasks();
+            case "UNLOADER" -> concat(unloaderTasks(), coldTasks());
             default -> new ArrayList<>();
         };
+    }
+
+    private List<TaskItem> concat(List<TaskItem> a, List<TaskItem> b) {
+        List<TaskItem> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
+    }
+
+    /** 冷库待办：待封签复核批次、停电转仓/退检任务 */
+    private List<TaskItem> coldTasks() {
+        List<TaskItem> tasks = new ArrayList<>();
+        for (SealReview review : sealReviewRepo.findAll()) {
+            if (review.getStatus() == Types.SealStatus.PENDING) {
+                String batchNo = coldBatchRepo.findById(review.getBatchId())
+                        .map(ColdBatch::getBatchNo).orElse("#" + review.getBatchId());
+                tasks.add(new TaskItem("冷库-封签", batchNo, "完成封签复核后该批次箱才可拣",
+                        "POST /api/cold/batches/" + batchNo + "/seal-review"));
+            }
+        }
+        for (WarehouseTask t : warehouseTaskRepo.findByStatus(Types.TaskStatus.OPEN)) {
+            tasks.add(new TaskItem("冷库-任务", t.getTaskNo() + "（" + t.getTaskType() + "）",
+                    "在冷链时限 " + (t.getDeadlineAt() != null ? t.getDeadlineAt() : "无") + " 前完成",
+                    "POST /api/cold/tasks/" + t.getTaskNo() + "/complete"));
+        }
+        return tasks;
     }
 
     /** 船主：自己航次的当前状态与下一步（离港/返港/关注排队/等待结案） */

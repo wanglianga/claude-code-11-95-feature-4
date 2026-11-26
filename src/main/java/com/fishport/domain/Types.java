@@ -45,4 +45,49 @@ public final class Types {
 
     /** 监管回执事件类型 */
     public enum ReceiptEventType { PERMIT_ISSUED, VOYAGE_DEPARTED, VOYAGE_RETURNED, VOYAGE_CLOSED }
+
+    // ---------------- 冷库仓储 ----------------
+
+    /** 温区：冷藏 2℃ / 冷冻 -18℃ / 待检区 */
+    public enum Zone { CHILL, FROZEN, QUARANTINE }
+
+    /** 库位组织方式：独占（按卸货批次独占整格）/ 共库（同等级货共用、按箱码拣选） */
+    public enum LocationMode { EXCLUSIVE, SHARED }
+
+    /** 批次状态：计划入库 / 在库可售 / 冻结（温度超限或待复核） */
+    public enum BatchStatus { PLANNED, IN_STORAGE, FROZEN }
+
+    /** 箱状态：在库 / 已拣货 / 拒收待检 / 已退货 */
+    public enum BoxStatus { IN_STORAGE, PICKED, REJECTED, RETURNED }
+
+    /** 封签复核状态 */
+    public enum SealStatus { PENDING, PASSED, FAILED }
+
+    /** 库位移动原因 */
+    public enum MoveReason { INBOUND, MANUAL, POWER_OUTAGE, TEMPERATURE, QUARANTINE, RETURN }
+
+    /** 订单状态 */
+    public enum OrderStatus { CREATED, PARTIALLY_PICKED, PICKED, PARTIALLY_CANCELLED, CANCELLED }
+
+    /** 订单行状态 */
+    public enum OrderLineStatus { PLANNED, PICKED, CANCELLED }
+
+    /** 付款流水类型 */
+    public enum PaymentType { PAYMENT, REFUND }
+
+    /** 门岗放行状态 */
+    public enum GateStatus { PENDING, RELEASED }
+
+    /** 仓内任务类型：转仓 / 退检 */
+    public enum TaskType { TRANSFER, RETURN_INSPECTION }
+
+    /** 仓内任务状态 */
+    public enum TaskStatus { OPEN, DONE, CANCELLED }
+
+    /** 冷库通知类型 */
+    public enum ColdNotificationType {
+        BATCH_PLANNED, BATCH_INBOUND, SEAL_PASSED, BATCH_FROZEN, BATCH_UNFROZEN,
+        ORDER_CREATED, ORDER_PICKED, ORDER_CANCELLED, PAYMENT, GATE_RELEASED,
+        REJECTED, RETURNED, TASK_OPENED, TASK_DONE, LOCATION_MOVED
+    }
 }

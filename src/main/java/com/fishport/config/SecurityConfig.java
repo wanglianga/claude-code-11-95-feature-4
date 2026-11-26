@@ -58,6 +58,9 @@ public class SecurityConfig {
                                 "/api/appointments/*/checkin", "/api/appointments/*/finish")
                         .hasAnyRole("DISPATCHER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/disputes/*/resolve").hasAnyRole("ENFORCEMENT", "ADMIN")
+                        // 冷库写操作：港口调度员/卸货员/管理部门；查询登录即可
+                        .requestMatchers(HttpMethod.POST, "/api/cold/**")
+                        .hasAnyRole("DISPATCHER", "UNLOADER", "ADMIN")
                         // 其余查询与备注/争议登记登录即可
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults());
